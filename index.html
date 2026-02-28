@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DJ.STUDIO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  :root { --org: #f77b2f; --dark: #0d0d1a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Outfit', sans-serif; background: var(--dark); color: #fff; }
+  html { scroll-behavior: smooth; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--org); border-radius: 5px; }
+
+  /* animations */
+  @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes bar { 0%,100%{height:6px} 50%{height:24px} }
+  @keyframes toastIn { from{transform:translateX(110%)} to{transform:translateX(0)} }
+  @keyframes toastOut { from{transform:translateX(0)} to{transform:translateX(110%)} }
+  @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  @keyframes glow { 0%,100%{box-shadow:0 0 15px rgba(247,123,47,.4)} 50%{box-shadow:0 0 35px rgba(247,123,47,.8)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  .fadeup { animation: fadeUp .5s ease both; }
+  .floating { animation: float 3.5s ease-in-out infinite; }
+  .spinning { animation: spin 2s linear infinite !important; }
+
+  /* nav */
+  nav.fixed-nav { position:fixed; top:0; width:100%; z-index:100; background:rgba(13,13,26,.95); backdrop-filter:blur(16px); border-bottom:1px solid rgba(247,123,47,.15); transition:.3s; }
+  .nav-link { color:rgba(255,255,255,.6); font-weight:600; font-size:.85rem; letter-spacing:.06em; text-transform:uppercase; transition:.25s; position:relative; }
+  .nav-link::after { content:''; position:absolute; bottom:-4px; left:0; width:0; height:2px; background:var(--org); transition:width .3s; }
+  .nav-link:hover, .nav-link.active { color:var(--org); }
+  .nav-link:hover::after, .nav-link.active::after { width:100%; }
+
+  /* hero */
+  .hero { min-height:100vh; background:radial-gradient(ellipse at 30% 50%, rgba(247,123,47,.12) 0%, transparent 60%), linear-gradient(135deg,#0d0d1a,#1a0800); display:flex; align-items:center; position:relative; overflow:hidden; }
+  .hero::before { content:''; position:absolute; inset:0; background-image:repeating-linear-gradient(0deg,transparent,transparent 49px,rgba(247,123,47,.04) 49px,rgba(247,123,47,.04) 50px),repeating-linear-gradient(90deg,transparent,transparent 49px,rgba(247,123,47,.04) 49px,rgba(247,123,47,.04) 50px); pointer-events:none; }
+  .big-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem,8vw,6.5rem); line-height:.95; }
+
+  /* vinyl */
+  .vinyl { width:280px; height:280px; background:radial-gradient(circle,#1a1a1a 0%,#0d0d0d 40%,#222 41%,#0d0d0d 55%,#1a1a1a 70%); border-radius:50%; box-shadow:0 0 50px rgba(247,123,47,.25); position:relative; animation:float 3.5s ease-in-out infinite; }
+  .vinyl-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,var(--org),#d45e12); display:flex; align-items:center; justify-content:center; box-shadow:0 0 18px rgba(247,123,47,.5); }
+  .vinyl-hole { width:10px; height:10px; background:var(--dark); border-radius:50%; }
+
+  /* waveform */
+  .wave-bar { width:4px; border-radius:2px; background:var(--org); display:inline-block; margin:0 2px; height:8px; }
+  .wave-bar.active { animation: bar .55s ease-in-out infinite; }
+  .wave-bar:nth-child(2){animation-delay:.1s} .wave-bar:nth-child(3){animation-delay:.2s}
+  .wave-bar:nth-child(4){animation-delay:.15s} .wave-bar:nth-child(5){animation-delay:.05s}
+  .wave-bar:nth-child(6){animation-delay:.25s} .wave-bar:nth-child(7){animation-delay:.12s}
+
+  /* marquee */
+  .marquee-wrap { overflow:hidden; background:var(--org); padding:10px 0; border-top:1px solid rgba(255,255,255,.15); border-bottom:1px solid rgba(255,255,255,.15); }
+  .marquee-inner { display:inline-flex; gap:32px; white-space:nowrap; animation:marquee 22s linear infinite; font-family:'Bebas Neue',sans-serif; letter-spacing:.15em; font-size:1rem; }
+
+  /* cards */
+  .card { background:#111827; border:1px solid rgba(255,255,255,.06); border-radius:16px; overflow:hidden; transition:.35s cubic-bezier(.175,.885,.32,1.275); }
+  .card:hover { transform:translateY(-6px); border-color:rgba(247,123,47,.4); box-shadow:0 16px 48px rgba(247,123,47,.15); }
+
+  /* player */
+  .player-box { background:linear-gradient(135deg,#111827,#1a0d00); border:1px solid rgba(247,123,47,.2); border-radius:18px; padding:22px; }
+  .track-row { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06); border-radius:10px; padding:12px 16px; cursor:pointer; display:flex; align-items:center; gap:12px; transition:.3s; }
+  .track-row:hover { background:rgba(247,123,47,.1); border-color:rgba(247,123,47,.3); transform:translateX(3px); }
+  .track-row.active { background:rgba(247,123,47,.15); border-color:rgba(247,123,47,.5); }
+
+  /* progress */
+  .prog-bar { height:4px; background:rgba(255,255,255,.1); border-radius:2px; cursor:pointer; }
+  .prog-fill { height:100%; background:linear-gradient(90deg,var(--org),#ffa05e); border-radius:2px; width:0%; transition:width .4s linear; }
+
+  /* play btns */
+  .play-circle { width:36px; height:36px; border-radius:50%; background:var(--org); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.3s; flex-shrink:0; }
+  .play-circle:hover { background:#ffa05e; transform:scale(1.1); }
+  .main-play { width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,var(--org),#d45e12); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; animation:glow 2s ease-in-out infinite; transition:.3s; }
+  .main-play:hover { transform:scale(1.08); }
+
+  /* btn */
+  .btn-org { background:linear-gradient(135deg,var(--org),#d45e12); border:none; color:#fff; padding:12px 24px; border-radius:12px; font-weight:700; font-size:.9rem; letter-spacing:.08em; cursor:pointer; transition:.3s; }
+  .btn-org:hover { opacity:.88; transform:translateY(-1px); }
+  .btn-outline { background:transparent; border:1px solid rgba(247,123,47,.4); color:var(--org); padding:12px 24px; border-radius:12px; font-weight:700; font-size:.9rem; letter-spacing:.08em; cursor:pointer; transition:.3s; }
+  .btn-outline:hover { background:rgba(247,123,47,.1); }
+
+  /* cart sidebar */
+  #cart-sidebar { position:fixed; right:-420px; top:0; height:100vh; width:400px; background:#0d0d1a; border-left:1px solid rgba(247,123,47,.2); z-index:200; transition:.4s cubic-bezier(.175,.885,.32,1.275); overflow-y:auto; display:flex; flex-direction:column; }
+  #cart-sidebar.open { right:0; box-shadow:-16px 0 48px rgba(0,0,0,.5); }
+  #cart-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:199; opacity:0; pointer-events:none; transition:.3s; backdrop-filter:blur(4px); }
+  #cart-overlay.open { opacity:1; pointer-events:all; }
+
+  /* auth modal */
+  #auth-modal { position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.8); backdrop-filter:blur(10px); opacity:0; pointer-events:none; transition:.3s; overflow-y:auto; padding:20px 0; }
+  #auth-modal.open { opacity:1; pointer-events:all; }
+  .auth-box { background:linear-gradient(145deg,#12121f,#1a0d00); border:1px solid rgba(247,123,47,.3); border-radius:22px; width:100%; max-width:420px; margin:16px; padding:36px 32px; transform:scale(.96) translateY(20px); transition:.35s cubic-bezier(.175,.885,.32,1.275); max-height:90vh; overflow-y:auto; }
+  #auth-modal.open .auth-box { transform:scale(1) translateY(0); }
+  .auth-inp { width:100%; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:13px 16px; color:#fff; font-family:'Outfit',sans-serif; font-size:.95rem; outline:none; transition:.3s; }
+  .auth-inp:focus { border-color:var(--org); }
+  .auth-inp::placeholder { color:rgba(255,255,255,.3); }
+  .auth-tab { flex:1; padding:10px; border:none; background:transparent; color:rgba(255,255,255,.4); font-family:'Outfit',sans-serif; font-weight:700; letter-spacing:.08em; cursor:pointer; border-bottom:2px solid transparent; transition:.3s; font-size:.95rem; }
+  .auth-tab.active { color:var(--org); border-bottom-color:var(--org); }
+
+  /* mini player */
+  #mini-player { position:fixed; bottom:0; left:0; right:0; z-index:150; background:rgba(8,8,18,.96); backdrop-filter:blur(20px); border-top:1px solid rgba(247,123,47,.2); padding:12px 20px; transform:translateY(100%); transition:.4s cubic-bezier(.175,.885,.32,1.275); display:flex; align-items:center; gap:14px; }
+  #mini-player.show { transform:translateY(0); }
+
+  /* toast */
+  .toast { position:fixed; bottom:24px; right:24px; z-index:9999; background:#1a2535; border:1px solid rgba(247,123,47,.35); border-radius:12px; padding:13px 18px; display:flex; align-items:center; gap:10px; box-shadow:0 8px 28px rgba(0,0,0,.4); animation:toastIn .35s ease; min-width:260px; }
+  .toast.out { animation:toastOut .35s ease forwards; }
+
+  /* avatar dropdown */
+  #user-menu { position:absolute; right:0; top:46px; background:#12121f; border:1px solid rgba(247,123,47,.25); border-radius:12px; padding:6px; min-width:190px; box-shadow:0 14px 40px rgba(0,0,0,.5); z-index:200; }
+  .menu-item { display:flex; align-items:center; gap:8px; width:100%; padding:9px 12px; background:none; border:none; color:rgba(255,255,255,.7); font-family:'Outfit',sans-serif; font-size:.88rem; cursor:pointer; border-radius:8px; text-align:left; transition:.2s; }
+  .menu-item:hover { background:rgba(255,255,255,.06); color:#fff; }
+
+  input[type=range] { appearance:none; width:100%; height:4px; border-radius:2px; background:rgba(255,255,255,.12); outline:none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; border-radius:50%; background:var(--org); cursor:pointer; }
+
+  /* strength bars */
+  .str-bar { height:3px; flex:1; border-radius:2px; background:rgba(255,255,255,.1); transition:.3s; }
+
+  section { padding:80px 0; }
+  .sec-label { font-size:.8rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--org); margin-bottom:6px; }
+  .sec-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.2rem,4.5vw,3.5rem); letter-spacing:.03em; }
+  .sec-title span { color:var(--org); }
+
+  /* ── HAMBURGER ── */
+  .hamburger { display:none; flex-direction:column; gap:5px; background:rgba(255,255,255,.06); border:none; cursor:pointer; padding:9px 10px; border-radius:9px; }
+  .hamburger span { display:block; width:22px; height:2px; background:#fff; border-radius:2px; transition:.3s; }
+  .hamburger.open span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+  .hamburger.open span:nth-child(2) { opacity:0; }
+  .hamburger.open span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+
+  /* ── MOBILE NAV ── */
+  #mob-nav { display:none; position:fixed; top:64px; left:0; right:0; background:rgba(10,10,20,.98); backdrop-filter:blur(16px); border-bottom:1px solid rgba(247,123,47,.15); z-index:99; flex-direction:column; padding:16px; gap:4px; }
+  #mob-nav.open { display:flex; }
+  .mob-link { color:rgba(255,255,255,.7); font-weight:600; font-size:.95rem; letter-spacing:.06em; text-transform:uppercase; padding:12px 16px; border-radius:10px; text-decoration:none; display:block; }
+  .mob-link:hover { background:rgba(247,123,47,.1); color:var(--org); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width:768px) {
+    .hamburger { display:flex; }
+    #desk-nav { display:none !important; }
+    section { padding:56px 0; }
+    .hero { padding:100px 0 60px !important; }
+    .hero-inner { flex-direction:column !important; text-align:center; }
+    .hero-text { order:2; }
+    .hero-vinyl { order:1; }
+    .hero-btns { justify-content:center !important; }
+    .hero-stats { justify-content:center !important; }
+    .vinyl { width:200px !important; height:200px !important; }
+    .tracks-inner { flex-direction:column !important; }
+    #tracks .player-box { width:100% !important; }
+    #cart-sidebar { width:100% !important; right:-100% !important; }
+    #cart-sidebar.open { right:0 !important; }
+    .auth-box { padding:28px 18px !important; }
+    .toast { bottom:80px; right:12px; left:12px; min-width:unset; }
+    #mini-player { padding:10px 12px; gap:8px; }
+    .footer-inner { flex-direction:column !important; align-items:center; text-align:center; }
+    .nl-row { flex-direction:column !important; }
+    .nl-row input { border-radius:12px !important; margin-bottom:8px; }
+    .nl-row button { border-radius:12px !important; }
+  }
+  @media (max-width:480px) {
+    .vinyl { width:160px !important; height:160px !important; }
+    .big-title { font-size:clamp(2rem,9vw,3rem) !important; }
+    .sec-title { font-size:clamp(1.8rem,8vw,2.5rem) !important; }
+    #auth-area .btn-org { padding:8px 13px !important; font-size:.78rem !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CART OVERLAY -->
+<div id="cart-overlay" onclick="closeCart()"></div>
+
+<!-- CART SIDEBAR -->
+<div id="cart-sidebar">
+  <div style="padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,.08); display:flex; align-items:center; justify-content:space-between;">
+    <div>
+      <h2 style="font-size:1.1rem; font-weight:700;">Shopping Cart</h2>
+      <p style="font-size:.78rem; color:#9ca3af; margin-top:2px;">Your selected items</p>
+    </div>
+    <button onclick="closeCart()" style="width:32px;height:32px;background:rgba(255,255,255,.06);border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:1.1rem;">✕</button>
+  </div>
+  <div id="cart-items" style="flex:1; padding:16px; display:flex; flex-direction:column; gap:10px;"></div>
+  <div style="padding:16px; border-top:1px solid rgba(255,255,255,.08);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <span style="color:#9ca3af;">Total</span>
+      <span id="cart-total" style="font-size:1.5rem; font-weight:800; color:var(--org);">$0</span>
+    </div>
+    <button onclick="checkout()" class="btn-org" style="width:100%; padding:15px; font-size:1rem;">CHECKOUT NOW</button>
+    <button onclick="clearCart()" style="width:100%; margin-top:10px; padding:12px; background:rgba(255,255,255,.05); border:none; color:#9ca3af; border-radius:10px; cursor:pointer; font-family:'Outfit',sans-serif; font-size:.9rem;" onmouseover="this.style.background='rgba(255,255,255,.08)'" onmouseout="this.style.background='rgba(255,255,255,.05)'">Clear Cart</button>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div id="auth-modal" onclick="if(event.target.id==='auth-modal')closeAuth()">
+  <div class="auth-box" style="position:relative;">
+    <button onclick="closeAuth()" style="position:absolute;top:14px;right:14px;background:rgba(255,255,255,.06);border:none;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;">✕</button>
+    <div style="text-align:center; margin-bottom:22px;">
+      <div style="width:52px;height:52px;background:linear-gradient(135deg,var(--org),#d45e12);border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;margin:0 auto 10px;">DJ.</div>
+      <p style="color:#9ca3af; font-size:.85rem;">Your DJ experience awaits</p>
+    </div>
+    <!-- Tabs -->
+    <div style="display:flex; border-bottom:1px solid rgba(255,255,255,.08); margin-bottom:22px;">
+      <button class="auth-tab active" id="tab-si" onclick="switchTab('si')">SIGN IN</button>
+      <button class="auth-tab" id="tab-su" onclick="switchTab('su')">SIGN UP</button>
+    </div>
+
+    <!-- Sign In -->
+    <div id="form-si">
+      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">
+        <div>
+          <label style="font-size:.75rem; color:#9ca3af; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:5px;">Email</label>
+          <input type="email" id="si-email" class="auth-inp" placeholder="your@email.com">
+        </div>
+        <div style="position:relative;">
+          <label style="font-size:.75rem; color:#9ca3af; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:5px;">Password</label>
+          <input type="password" id="si-pass" class="auth-inp" placeholder="••••••••" style="padding-right:44px;">
+          <button onclick="toggleVis('si-pass')" style="position:absolute;right:12px;bottom:13px;background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;">👁</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.85rem;color:#9ca3af;">
+          <input type="checkbox" id="si-rem" style="accent-color:var(--org);"> Remember me
+        </label>
+      </div>
+      <div id="si-err" style="color:#f87171; font-size:.8rem; text-align:center; min-height:16px; margin-bottom:10px;"></div>
+      <button class="btn-org" style="width:100%; padding:14px; font-size:1rem;" onclick="doSignIn()">SIGN IN →</button>
+      <p style="text-align:center; color:#6b7280; font-size:.85rem; margin-top:14px;">No account? <button onclick="switchTab('su')" style="color:var(--org);background:none;border:none;cursor:pointer;font-weight:700;">Sign up free</button></p>
+    </div>
+
+    <!-- Sign Up -->
+    <div id="form-su" style="display:none;">
+      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:.75rem; color:#9ca3af; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:5px;">First Name</label>
+            <input type="text" id="su-fname" class="auth-inp" placeholder="John">
+          </div>
+          <div>
+            <label style="font-size:.75rem; color:#9ca3af; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:5px;">Last Name</label>
+            <input type="text" id="su-lname" class="auth-inp" placeholder="Doe">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:.75rem; color:#9ca3af; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:5px;">Email</label>
+          <input type="email" id="su-email" class="auth-inp" placeholder="your@email.com">
+        </div>
+        <div style="position:relative;">
+          <label style="font-size:.75rem; color:#9ca3af; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:5px;">Password</label>
+          <input type="password" id="su-pass" class="auth-inp" placeholder="Min 6 characters" style="padding-right:44px;" oninput="chkStrength(this.value)">
+          <button onclick="toggleVis('su-pass')" style="position:absolute;right:12px;bottom:13px;background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;">👁</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <div class="str-bar" id="s1"></div><div class="str-bar" id="s2"></div>
+          <div class="str-bar" id="s3"></div><div class="str-bar" id="s4"></div>
+        </div>
+        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:.82rem;color:#9ca3af;">
+          <input type="checkbox" id="su-terms" style="accent-color:var(--org);margin-top:3px;"> I agree to the <a href="#" style="color:var(--org);">Terms &amp; Privacy</a>
+        </label>
+      </div>
+      <div id="su-err" style="color:#f87171; font-size:.8rem; text-align:center; min-height:16px; margin-bottom:10px;"></div>
+      <button class="btn-org" style="width:100%; padding:14px; font-size:1rem;" onclick="doSignUp()">CREATE ACCOUNT →</button>
+      <p style="text-align:center; color:#6b7280; font-size:.85rem; margin-top:14px;">Have account? <button onclick="switchTab('si')" style="color:var(--org);background:none;border:none;cursor:pointer;font-weight:700;">Sign in</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- MINI PLAYER -->
+<div id="mini-player">
+  <div id="mp-art" style="width:40px;height:40px;background:rgba(247,123,47,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">🎧</div>
+  <div style="flex-shrink:0; min-width:0; max-width:150px;">
+    <div id="mp-title" style="font-size:.85rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">—</div>
+    <div id="mp-artist" style="font-size:.72rem; color:#9ca3af;">DJ Studio</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:4px;">
+    <div class="prog-bar" onclick="mpSeek(event,this)"><div class="prog-fill" id="mp-fill"></div></div>
+    <div style="display:flex; justify-content:space-between; font-size:.7rem; color:#4b5563;">
+      <span id="mp-cur">0:00</span><span id="mp-dur">0:00</span>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+    <button onclick="prevTrack()" style="background:none;border:none;color:#9ca3af;cursor:pointer;padding:4px;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#9ca3af'">⏮</button>
+    <button onclick="togglePlay()" id="mp-btn" style="width:38px;height:38px;border-radius:50%;background:var(--org);border:none;cursor:pointer;font-size:1rem;">▶</button>
+    <button onclick="nextTrack()" style="background:none;border:none;color:#9ca3af;cursor:pointer;padding:4px;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#9ca3af'">⏭</button>
+    <button onclick="closeMini()" style="background:none;border:none;color:#6b7280;cursor:pointer;padding:4px;font-size:.9rem;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#6b7280'">✕</button>
+  </div>
+</div>
+
+<!-- ===== HEADER ===== -->
+<header class="fixed-nav">
+  <div style="max-width:1200px; margin:0 auto; padding:0 20px; height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+
+    <!-- Logo -->
+    <a href="#home" style="display:flex; align-items:center; gap:10px; text-decoration:none; flex-shrink:0;">
+      <div style="width:38px;height:38px;background:linear-gradient(135deg,var(--org),#d45e12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem;">DJ.</div>
+      <span style="font-family:'Bebas Neue',sans-serif; font-size:1.4rem; letter-spacing:.12em; color:var(--org);">STUDIO</span>
+    </a>
+
+    <!-- Desktop Nav -->
+    <nav id="desk-nav" style="display:flex; gap:24px; flex:1; justify-content:center;">
+      <a href="#home" class="nav-link active">Home</a>
+      <a href="#tracks" class="nav-link">Tracks</a>
+      <a href="#djs" class="nav-link">DJs</a>
+      <a href="#shop" class="nav-link">Shop</a>
+      <a href="#events" class="nav-link">Events</a>
+    </nav>
+
+    <!-- Right side -->
+    <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+      <button onclick="openCart()" style="position:relative; background:rgba(255,255,255,.06); border:none; color:#fff; width:40px; height:40px; border-radius:10px; cursor:pointer; font-size:1.1rem;">
+        🛒<span id="badge" style="display:none; position:absolute; top:-5px; right:-5px; background:var(--org); color:#fff; font-size:.6rem; font-weight:800; width:17px; height:17px; border-radius:50%; align-items:center; justify-content:center;">0</span>
+      </button>
+      <div id="auth-area">
+        <button onclick="openAuth('si')" class="btn-org" style="padding:10px 18px; font-size:.85rem;">SIGN IN</button>
+      </div>
+      <!-- Hamburger (mobile only) -->
+      <button class="hamburger" id="ham-btn" onclick="toggleMobNav()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile Nav -->
+<div id="mob-nav">
+  <a href="#home" class="mob-link" onclick="closeMobNav()">🏠 Home</a>
+  <a href="#tracks" class="mob-link" onclick="closeMobNav()">🎵 Tracks</a>
+  <a href="#djs" class="mob-link" onclick="closeMobNav()">🎧 DJs</a>
+  <a href="#shop" class="mob-link" onclick="closeMobNav()">🛒 Shop</a>
+  <a href="#events" class="mob-link" onclick="closeMobNav()">🎉 Events</a>
+</div>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="home" style="padding-top:64px;">
+  <div class="hero-inner" style="max-width:1200px; margin:0 auto; padding:0 24px; width:100%; display:flex; align-items:center; gap:48px; flex-wrap:wrap;">
+    <div class="hero-text fadeup" style="flex:1; min-width:280px;">
+      <div class="sec-label">🔥 NOW PLAYING — LIVE SET</div>
+      <h1 class="big-title" style="color:#fff; margin-bottom:6px;">EXPERIENCE<br><span style="color:var(--org);">THE ULTIMATE</span><br>DJ VIBES</h1>
+      <p style="font-size:.85rem; letter-spacing:.2em; color:rgba(247,123,47,.7); text-transform:uppercase; margin:16px 0 24px;">YOUR SOUNDTRACK TO THE NIGHTLIFE</p>
+      <div style="display:flex; align-items:flex-end; gap:3px; height:28px; margin-bottom:24px;">
+        <div class="wave-bar active"></div><div class="wave-bar active"></div><div class="wave-bar active"></div>
+        <div class="wave-bar active"></div><div class="wave-bar active"></div><div class="wave-bar active"></div><div class="wave-bar active"></div>
+      </div>
+      <div class="hero-btns" style="display:flex; gap:14px; flex-wrap:wrap;">
+        <button class="btn-org" onclick="document.getElementById('tracks').scrollIntoView({behavior:'smooth'}); setTimeout(()=>selectTrack(0),600)">▶ PLAY NOW</button>
+        <button class="btn-outline" onclick="document.getElementById('djs').scrollIntoView({behavior:'smooth'})">BOOK A DJ</button>
+      </div>
+      <div class="hero-stats" style="display:flex; gap:32px; margin-top:32px;">
+        <div><div style="font-size:1.6rem; font-weight:800; color:var(--org);">500+</div><div style="font-size:.75rem; color:#9ca3af; text-transform:uppercase; letter-spacing:.1em;">Events</div></div>
+        <div><div style="font-size:1.6rem; font-weight:800; color:var(--org);">50K+</div><div style="font-size:.75rem; color:#9ca3af; text-transform:uppercase; letter-spacing:.1em;">Tracks</div></div>
+        <div><div style="font-size:1.6rem; font-weight:800; color:var(--org);">200+</div><div style="font-size:.75rem; color:#9ca3af; text-transform:uppercase; letter-spacing:.1em;">DJs</div></div>
+      </div>
+    </div>
+    <div class="hero-vinyl fadeup" style="flex:1; min-width:260px; display:flex; justify-content:center; animation-delay:.2s;">
+      <div style="position:relative;">
+        <div class="vinyl" id="vinyl" style="background:none;box-shadow:none;width:320px;height:320px;border-radius:0;animation:float 3.5s ease-in-out infinite;">
+          <img src="./musicgirl.png" alt="DJ" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 30px rgba(247,123,47,.5));">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-inner">
+    <span>🎵 HOUSE MUSIC</span><span>•</span><span>🎧 TECHNO NIGHTS</span><span>•</span><span>🎤 HIP HOP</span><span>•</span><span>🎹 R&amp;B VIBES</span><span>•</span><span>🔊 BASS DROPS</span><span>•</span><span>⚡ EDM FESTIVAL</span><span>•</span>
+    <span>🎵 HOUSE MUSIC</span><span>•</span><span>🎧 TECHNO NIGHTS</span><span>•</span><span>🎤 HIP HOP</span><span>•</span><span>🎹 R&amp;B VIBES</span><span>•</span><span>🔊 BASS DROPS</span><span>•</span><span>⚡ EDM FESTIVAL</span><span>•</span>
+  </div>
+</div>
+
+<!-- ===== TRACKS ===== -->
+<section id="tracks" style="background:linear-gradient(180deg,#0d0d1a,#120800);">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="text-align:center; margin-bottom:48px;">
+      <div class="sec-label">LATEST DROPS</div>
+      <h2 class="sec-title">HOT <span>TRACKS</span></h2>
+    </div>
+    <div class="tracks-inner" style="display:flex; gap:28px; flex-wrap:wrap;">
+      <!-- Tracklist -->
+      <div style="flex:1; min-width:280px; display:flex; flex-direction:column; gap:10px;" id="tracklist"></div>
+      <!-- Player -->
+      <div style="width:320px; flex-shrink:0;" class="player-box">
+        <div style="position:relative; aspect-ratio:1; border-radius:14px; overflow:hidden; background:linear-gradient(135deg,#1a0900,#2a1200); margin-bottom:18px; display:flex; align-items:center; justify-content:center;">
+          <div style="font-size:4rem;" id="player-emoji">🎧</div>
+          <div style="position:absolute; bottom:0; left:0; right:0; padding:14px; background:linear-gradient(to top,rgba(0,0,0,.8),transparent);">
+            <div id="player-title" style="font-weight:700; font-size:1rem;">Select a track</div>
+            <div id="player-artist" style="font-size:.78rem; color:#9ca3af;">DJ Studio</div>
+          </div>
+          <!-- playing overlay -->
+          <div id="play-overlay" style="position:absolute;inset:0;background:rgba(247,123,47,.08);display:flex;align-items:center;justify-content:center;opacity:0;transition:.3s;">
+            <div style="display:flex;align-items:flex-end;gap:3px;height:30px;">
+              <div class="wave-bar" id="pb1" style="background:#fff;"></div><div class="wave-bar" id="pb2" style="background:#fff;"></div>
+              <div class="wave-bar" id="pb3" style="background:#fff;"></div><div class="wave-bar" id="pb4" style="background:#fff;"></div><div class="wave-bar" id="pb5" style="background:#fff;"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Progress -->
+        <div class="prog-bar" style="margin-bottom:6px;" onclick="seekTo(event,this)"><div class="prog-fill" id="prog-fill"></div></div>
+        <div style="display:flex; justify-content:space-between; font-size:.72rem; color:#6b7280; margin-bottom:18px;">
+          <span id="p-cur">0:00</span><span id="p-dur">0:00</span>
+        </div>
+        <!-- Controls -->
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+          <button onclick="toggleShuffle()" id="sh-btn" style="background:rgba(255,255,255,.06);border:none;color:#9ca3af;padding:8px;border-radius:8px;cursor:pointer;font-size:.85rem;" title="Shuffle">🔀</button>
+          <button onclick="prevTrack()" style="background:rgba(255,255,255,.06);border:none;color:#9ca3af;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:1.1rem;">⏮</button>
+          <button class="main-play" onclick="togglePlay()" id="play-btn"><span id="play-icon" style="font-size:1.3rem;">▶</span></button>
+          <button onclick="nextTrack()" style="background:rgba(255,255,255,.06);border:none;color:#9ca3af;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:1.1rem;">⏭</button>
+          <button onclick="toggleRepeat()" id="rp-btn" style="background:rgba(255,255,255,.06);border:none;color:#9ca3af;padding:8px;border-radius:8px;cursor:pointer;font-size:.85rem;" title="Repeat">🔁</button>
+        </div>
+        <!-- Volume -->
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span onclick="toggleMute()" style="cursor:pointer; font-size:1rem;" id="vol-icon">🔊</span>
+          <input type="range" min="0" max="100" value="70" oninput="setVol(this.value)" style="flex:1;">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DJs ===== -->
+<section id="djs" style="background:#080810;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="text-align:center; margin-bottom:48px;">
+      <div class="sec-label">BOOK YOUR BEAT</div>
+      <h2 class="sec-title">FEATURED <span>DJS</span></h2>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:22px;" id="dj-grid"></div>
+  </div>
+</section>
+
+<!-- ===== SHOP ===== -->
+<section id="shop" style="background:#0d0d1a;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="text-align:center; margin-bottom:48px;">
+      <div class="sec-label">PREMIUM GEAR</div>
+      <h2 class="sec-title">DJ <span>EQUIPMENT</span></h2>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:18px;" id="shop-grid"></div>
+  </div>
+</section>
+
+<!-- ===== EVENTS ===== -->
+<section id="events" style="background:#080810;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="text-align:center; margin-bottom:48px;">
+      <div class="sec-label">UPCOMING SHOWS</div>
+      <h2 class="sec-title">EVENT <span>CALENDAR</span></h2>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px;" id="events-grid"></div>
+  </div>
+</section>
+
+<!-- NEWSLETTER -->
+<section style="background:linear-gradient(135deg,#1a0800,#0d0d1a); padding:60px 0;">
+  <div style="max-width:600px; margin:0 auto; padding:0 24px; text-align:center;">
+    <div class="sec-label">NEVER MISS A DROP</div>
+    <h2 class="sec-title" style="margin-bottom:12px;">STAY <span>UPDATED</span></h2>
+    <p style="color:#9ca3af; margin-bottom:24px;">Get the latest events, tracks, and exclusive offers.</p>
+    <div class="nl-row" style="display:flex;">
+      <input type="email" id="nl-email" placeholder="your@email.com" style="flex:1; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:12px 0 0 12px; padding:14px 18px; color:#fff; font-family:'Outfit',sans-serif; outline:none;">
+      <button class="btn-org" style="border-radius:0 12px 12px 0; padding:14px 24px;" onclick="subscribe()">SUBSCRIBE</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="background:#06060f; border-top:1px solid rgba(247,123,47,.1); padding:40px 0;">
+  <div class="footer-inner" style="max-width:1200px; margin:0 auto; padding:0 24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--org),#d45e12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.85rem;">DJ.</div>
+      <span style="font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:.12em; color:var(--org);">STUDIO</span>
+    </div>
+    <p style="color:#4b5563; font-size:.82rem;">DJ.STUDIO © 2025 — All Rights Reserved</p>
+    <div style="display:flex; gap:10px;">
+      <div style="width:36px;height:36px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.85rem;" onmouseover="this.style.background='rgba(247,123,47,.15)'" onmouseout="this.style.background='rgba(255,255,255,.05)'">f</div>
+      <div style="width:36px;height:36px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.85rem;" onmouseover="this.style.background='rgba(247,123,47,.15)'" onmouseout="this.style.background='rgba(255,255,255,.05)'">𝕏</div>
+      <div style="width:36px;height:36px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.9rem;" onmouseover="this.style.background='rgba(247,123,47,.15)'" onmouseout="this.style.background='rgba(255,255,255,.05)'">💬</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const TRACKS = [
+  {id:0, title:'Midnight Bass Drop', artist:'DJ PROMAX', genre:'Techno', emoji:'🎧', color:'#7c3aed', bpm:138, style:'techno'},
+  {id:1, title:'Neon Nights', artist:'DJ BEATMASTER', genre:'House', emoji:'🎵', color:'#e11d48', bpm:124, style:'house'},
+  {id:2, title:'Electric Dreams', artist:'DJ ECLIPSE', genre:'EDM', emoji:'⚡', color:'#0891b2', bpm:128, style:'edm'},
+  {id:3, title:'Urban Pulse', artist:'DJ PROMAX', genre:'Hip Hop', emoji:'🎤', color:'#16a34a', bpm:90, style:'hiphop'},
+  {id:4, title:'Deep Space', artist:'DJ BEATMASTER', genre:'Ambient', emoji:'🌌', color:'#9333ea', bpm:80, style:'ambient'},
+  {id:5, title:'Fire & Bass', artist:'DJ ECLIPSE', genre:'Drum & Bass', emoji:'🔥', color:'#f97316', bpm:174, style:'dnb'},
+];
+const DJS = [
+  {name:'DJ PROMAX', specialty:'House & Techno Specialist', exp:'15+ years experience', price:299, badge:'TOP RATED', bc:'#eab308', emoji:'🎧', grad:'#7c3aed,#1d4ed8', img:'./setup 1.jpg' },
+  {name:'DJ BEATMASTER', specialty:'Hip Hop & R&B Expert', exp:'Club nights to corporate events', price:249, badge:'TRENDING', bc:'#22c55e', emoji:'🎵', grad:'#db2777,#dc2626', img:'./popgirl.png' },
+  {name:'DJ ECLIPSE', specialty:'Wedding & Special Events', exp:'Custom playlists for your occasion', price:349, badge:'NEW', bc:'#3b82f6', emoji:'🎹', grad:'#2563eb,#0891b2', img:'./setup2.png' },
+];
+const PRODUCTS = [
+  {id:101, name:'Pioneer DDJ-SR2', desc:'Pro 4-channel mixer with effects', price:899, emoji:'🎛️', img:'./img1.png' },
+  {id:102, name:'Noise-Cancelling Headphones', desc:'Studio quality crystal clear sound', price:249, emoji:'🎧', img:'./img2.webp' },
+  {id:103, name:'DDJ-REV1 Setup', desc:'Complete DJ setup with monitors', price:599, emoji:'🎹', img:'./img3.jpg' },
+  {id:104, name:'PA Sound System', desc:'2000W Professional Speaker Set', price:1299, emoji:'🔊', img:'./img4.jpg' },
+];
+const EVENTS = [
+  {
+    title:'NEON RAVE FESTIVAL',
+    date:'MAR 15, 2025',
+    venue:'Club Infinity, NYC',
+    time:'10 PM — 4 AM',
+    price:'From $45',
+    img:'./neon.jpg'
+  },
+  {
+    title:'BASS UNDERGROUND',
+    date:'MAR 22, 2025',
+    venue:'The Warehouse, LA',
+    time:'9 PM — 3 AM',
+    price:'From $35',
+    img:'./base.jpg'
+  },
+  {
+    title:'ELECTRIC GARDEN',
+    date:'APR 5, 2025',
+    venue:'Rooftop Arena, Miami',
+    time:'8 PM — 2 AM',
+    price:'From $55',
+    img:'./guitar.jpg'
+  }
+];
+
+// ============================================================
+// AUTH
+// ============================================================
+let currentUser = null;
+
+function loadUser() {
+  try {
+    const s = sessionStorage.getItem('djs_u') || localStorage.getItem('djs_u');
+    if (s) { currentUser = JSON.parse(s); refreshHeader(); }
+  } catch(e) {}
+}
+function saveUser(u, rem) {
+  currentUser = u;
+  sessionStorage.setItem('djs_u', JSON.stringify(u));
+  if (rem) localStorage.setItem('djs_u', JSON.stringify(u));
+  refreshHeader();
+}
+function logout() {
+  currentUser = null;
+  sessionStorage.removeItem('djs_u'); localStorage.removeItem('djs_u');
+  refreshHeader(); showToast('👋 Logged out!');
+}
+function refreshHeader() {
+  const a = document.getElementById('auth-area');
+  if (currentUser) {
+    const init = (currentUser.fname[0] + (currentUser.lname?.[0]||'')).toUpperCase();
+    a.innerHTML = `<div style="position:relative;">
+      <div onclick="toggleMenu()" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--org),#d45e12);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;cursor:pointer;border:2px solid rgba(247,123,47,.4);">${init}</div>
+      <div id="umenu" style="display:none;position:absolute;right:0;top:44px;background:#12121f;border:1px solid rgba(247,123,47,.25);border-radius:12px;padding:6px;min-width:180px;box-shadow:0 14px 40px rgba(0,0,0,.5);z-index:999;">
+        <div style="padding:8px 12px 10px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:4px;">
+          <div style="font-weight:700;font-size:.9rem;">${currentUser.fname} ${currentUser.lname||''}</div>
+          <div style="font-size:.75rem;color:#9ca3af;">${currentUser.email}</div>
+        </div>
+        <button class="menu-item">👤 My Profile</button>
+        <button class="menu-item">🎵 My Playlist</button>
+        <button class="menu-item" onclick="logout()">🚪 Sign Out</button>
+      </div>
+    </div>`;
+  } else {
+    a.innerHTML = `<button onclick="openAuth('si')" class="btn-org" style="padding:10px 20px;font-size:.85rem;">SIGN IN</button>`;
+  }
+}
+function toggleMenu() {
+  const m = document.getElementById('umenu');
+  if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#auth-area')) {
+    const m = document.getElementById('umenu');
+    if (m) m.style.display = 'none';
+  }
+});
+
+function openAuth(tab) { document.getElementById('auth-modal').classList.add('open'); switchTab(tab); }
+function closeAuth() { document.getElementById('auth-modal').classList.remove('open'); }
+function switchTab(t) {
+  document.getElementById('form-si').style.display = t==='si' ? '' : 'none';
+  document.getElementById('form-su').style.display = t==='su' ? '' : 'none';
+  document.getElementById('tab-si').classList.toggle('active', t==='si');
+  document.getElementById('tab-su').classList.toggle('active', t==='su');
+  document.getElementById('si-err').textContent = '';
+  document.getElementById('su-err').textContent = '';
+}
+function toggleVis(id) { const e = document.getElementById(id); e.type = e.type==='password' ? 'text' : 'password'; }
+function chkStrength(v) {
+  let sc = 0;
+  if(v.length>=6) sc++; if(v.length>=10) sc++; if(/[A-Z]/.test(v)&&/[0-9]/.test(v)) sc++; if(/[^A-Za-z0-9]/.test(v)) sc++;
+  const cols = ['#ef4444','#f97316','#eab308','#22c55e'];
+  ['s1','s2','s3','s4'].forEach((b,i) => { document.getElementById(b).style.background = i<sc ? cols[sc-1] : 'rgba(255,255,255,.1)'; });
+}
+function doSignIn() {
+  const email = document.getElementById('si-email').value.trim();
+  const pass = document.getElementById('si-pass').value;
+  const err = document.getElementById('si-err');
+  if (!email || !pass) { err.textContent='⚠️ Fill in all fields'; return; }
+  const users = JSON.parse(localStorage.getItem('djs_users')||'[]');
+  const u = users.find(x=>x.email===email && x.pass===pass);
+  if (!u) { err.textContent='❌ Wrong email or password'; return; }
+  saveUser(u, document.getElementById('si-rem').checked);
+  closeAuth();
+  showToast(`🎉 Welcome back, ${u.fname}!`);
+}
+function doSignUp() {
+  const fname = document.getElementById('su-fname').value.trim();
+  const lname = document.getElementById('su-lname').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass = document.getElementById('su-pass').value;
+  const terms = document.getElementById('su-terms').checked;
+  const err = document.getElementById('su-err');
+  if (!fname||!email||!pass) { err.textContent='⚠️ Fill in required fields'; return; }
+  if (!email.includes('@')) { err.textContent='⚠️ Invalid email'; return; }
+  if (pass.length<6) { err.textContent='⚠️ Password min 6 characters'; return; }
+  if (!terms) { err.textContent='⚠️ Accept Terms to continue'; return; }
+  const users = JSON.parse(localStorage.getItem('djs_users')||'[]');
+  if (users.find(x=>x.email===email)) { err.textContent='❌ Email already registered'; return; }
+  const u = {fname, lname, email, pass};
+  users.push(u);
+  localStorage.setItem('djs_users', JSON.stringify(users));
+  saveUser(u, true);
+  closeAuth();
+  showToast(`🎉 Welcome to DJ.Studio, ${fname}!`);
+}
+function requireAuth(fn) {
+  if (currentUser) { fn(); return; }
+  openAuth('si');
+  showToast('🔐 Sign in to continue');
+}
+
+// ============================================================
+// WEB AUDIO — SYNTHETIC BEATS
+// ============================================================
+let ctx=null, masterGain=null, nodes=[], loopTimer=null;
+let curTrack=null, playing=false, shuffle=false, repeat=false, muted=false, vol=0.7;
+let elapsed=0, progTimer=null;
+const DUR = 180; // seconds per track
+
+function getCtx() {
+  if (!ctx) { ctx = new (window.AudioContext||window.webkitAudioContext)(); masterGain=ctx.createGain(); masterGain.gain.value=vol; masterGain.connect(ctx.destination); }
+  if (ctx.state==='suspended') ctx.resume();
+  return ctx;
+}
+function stopNodes() { nodes.forEach(n=>{try{n.stop()}catch(e){}}); nodes=[]; clearInterval(loopTimer); }
+function kick(t, freq=80) {
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.connect(g); g.connect(masterGain);
+  o.frequency.setValueAtTime(freq*1.6,t); o.frequency.exponentialRampToValueAtTime(freq*.3,t+.15);
+  g.gain.setValueAtTime(1.2,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
+  o.start(t); o.stop(t+.25); nodes.push(o);
+}
+function snare(t) {
+  const buf=ctx.createBuffer(1,ctx.sampleRate*.15,ctx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.5);
+  const s=ctx.createBufferSource(), g=ctx.createGain(), f=ctx.createBiquadFilter();
+  f.type='bandpass'; f.frequency.value=2200;
+  s.buffer=buf; s.connect(f); f.connect(g); g.connect(masterGain);
+  g.gain.setValueAtTime(.7,t); g.gain.exponentialRampToValueAtTime(.001,t+.12);
+  s.start(t); s.stop(t+.15); nodes.push(s);
+}
+function hat(t, open) {
+  const len=open?.18:.05, buf=ctx.createBuffer(1,ctx.sampleRate*len,ctx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+  f.type='highpass'; f.frequency.value=8000;
+  s.buffer=buf; s.connect(f); f.connect(g); g.connect(masterGain);
+  g.gain.setValueAtTime(.3,t); g.gain.exponentialRampToValueAtTime(.001,t+len);
+  s.start(t); s.stop(t+.2); nodes.push(s);
+}
+function bass(t, freq, dur) {
+  const o=ctx.createOscillator(), g=ctx.createGain(), f=ctx.createBiquadFilter();
+  f.type='lowpass'; f.frequency.value=400; o.type='sawtooth'; o.frequency.value=freq;
+  o.connect(f); f.connect(g); g.connect(masterGain);
+  g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.001,t+dur*.9);
+  o.start(t); o.stop(t+dur); nodes.push(o);
+}
+function pad(t, freq, dur) {
+  [1,1.25,1.5].forEach((r,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type='sine'; o.frequency.value=freq*r; o.connect(g); g.connect(masterGain); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.1/(i+1),t+dur*.3); g.gain.linearRampToValueAtTime(0,t+dur); o.start(t); o.stop(t+dur+.1); nodes.push(o); });
+}
+function scheduleBars(start, style, bpm, key) {
+  const bLen = 60/bpm, barLen = bLen*4, baseFreq = 440*Math.pow(2,(key-69)/12);
+  for (let b=0;b<8;b++) {
+    for (let beat=0;beat<4;beat++) {
+      const t = start + b*barLen + beat*bLen;
+      if (style==='techno') { kick(t,80); kick(t+bLen*.5,80); if(beat%2===1)snare(t); hat(t); hat(t+bLen*.5); if(beat===0)bass(t,baseFreq*.5,bLen*1.5); }
+      else if (style==='house') { kick(t,90); if(beat%2===1)snare(t); hat(t+bLen*.5); if(beat%2===0)bass(t,baseFreq*.5,bLen); }
+      else if (style==='edm') { if(beat%2===0)kick(t,100); if(beat===2)snare(t); hat(t); pad(t,baseFreq*.5,barLen); }
+      else if (style==='hiphop') { if(beat===0||beat===2)kick(t,70); if(beat===1||beat===3)snare(t); hat(t+bLen*.5,false); if(beat%2===0)bass(t,baseFreq*.35,bLen*1.8); }
+      else if (style==='ambient') { if(beat===0)kick(t,60); pad(t,baseFreq*[.5,1,1.5,2][beat%4],barLen*.6); hat(t+bLen*.5,true); }
+      else if (style==='dnb') { kick(t,85); kick(t+bLen*.375,85); if(beat%2===1)snare(t); hat(t); hat(t+bLen*.25); if(beat===0)bass(t,baseFreq*.5,bLen*1.2); }
+    }
+  }
+  return start + 8*barLen;
+}
+
+function startBeat(tr) {
+  getCtx(); stopNodes();
+  const keys = [60,62,64,58,65,61];
+  let next = ctx.currentTime + .05;
+  next = scheduleBars(next, tr.style, tr.bpm, keys[tr.id]);
+  loopTimer = setInterval(()=>{
+    if (!playing) return;
+    if (ctx.currentTime > next-.3) next = scheduleBars(next, tr.style, tr.bpm, keys[tr.id]);
+  }, 200);
+}
+
+// ============================================================
+// PLAYER
+// ============================================================
+function selectTrack(idx) {
+  const tr = TRACKS[idx];
+  if (!tr) return;
+  if (curTrack?.id===idx) { togglePlay(); return; }
+  curTrack = tr; elapsed=0; playing=true;
+  startBeat(tr);
+  clearInterval(progTimer);
+  progTimer = setInterval(()=>{
+    if(!playing) return;
+    elapsed++;
+    if(elapsed>=DUR){ elapsed=0; if(!repeat){nextTrack();return;} }
+    const pct=(elapsed/DUR)*100;
+    document.getElementById('prog-fill').style.width=pct+'%';
+    document.getElementById('mp-fill').style.width=pct+'%';
+    const c=fmt(elapsed);
+    document.getElementById('p-cur').textContent=c;
+    document.getElementById('mp-cur').textContent=c;
+  },1000);
+  document.getElementById('player-title').textContent=tr.title;
+  document.getElementById('player-artist').textContent=tr.artist+' · '+tr.genre;
+  document.getElementById('player-emoji').textContent=tr.emoji;
+  document.getElementById('p-dur').textContent=fmt(DUR);
+  document.getElementById('mp-dur').textContent=fmt(DUR);
+  document.getElementById('prog-fill').style.width='0%';
+  document.getElementById('p-cur').textContent='0:00';
+  document.getElementById('mp-art').textContent=tr.emoji;
+  document.getElementById('mp-title').textContent=tr.title;
+  document.getElementById('mp-artist').textContent=tr.artist;
+  updateUI(); renderTracks();
+  document.getElementById('mini-player').classList.add('show');
+  document.body.style.paddingBottom='64px';
+  showToast('▶ Now playing: '+tr.title);
+}
+
+function togglePlay() {
+  if (!curTrack) { selectTrack(0); return; }
+  if (playing) { ctx?.suspend(); clearInterval(progTimer); playing=false; }
+  else { ctx?.resume(); playing=true; startProgressTimer(); document.getElementById('mini-player').classList.add('show'); }
+  updateUI(); renderTracks();
+}
+function startProgressTimer() {
+  clearInterval(progTimer);
+  progTimer = setInterval(()=>{
+    if(!playing) return; elapsed++;
+    if(elapsed>=DUR){ elapsed=0; if(!repeat){nextTrack();return;} }
+    const pct=(elapsed/DUR)*100;
+    document.getElementById('prog-fill').style.width=pct+'%';
+    document.getElementById('mp-fill').style.width=pct+'%';
+    const c=fmt(elapsed);
+    document.getElementById('p-cur').textContent=c;
+    document.getElementById('mp-cur').textContent=c;
+  },1000);
+}
+function updateUI() {
+  const pi=document.getElementById('play-icon'), po=document.getElementById('play-overlay');
+  const mpb=document.getElementById('mp-btn');
+  if(playing){ pi.textContent='⏸'; if(po)po.style.opacity='1'; if(mpb)mpb.textContent='⏸'; document.getElementById('vinyl').classList.add('spinning'); ['pb1','pb2','pb3','pb4','pb5'].forEach(id=>document.getElementById(id)?.classList.add('active')); }
+  else { pi.textContent='▶'; if(po)po.style.opacity='0'; if(mpb)mpb.textContent='▶'; document.getElementById('vinyl').classList.remove('spinning'); ['pb1','pb2','pb3','pb4','pb5'].forEach(id=>document.getElementById(id)?.classList.remove('active')); }
+}
+function nextTrack() {
+  if(!curTrack) return;
+  let ni = shuffle ? Math.floor(Math.random()*TRACKS.length) : (curTrack.id+1)%TRACKS.length;
+  selectTrack(ni);
+}
+function prevTrack() {
+  if(!curTrack) return;
+  if(elapsed>3){elapsed=0; return;}
+  selectTrack((curTrack.id-1+TRACKS.length)%TRACKS.length);
+}
+function toggleShuffle() { shuffle=!shuffle; const b=document.getElementById('sh-btn'); b.style.color=shuffle?'var(--org)':''; b.style.background=shuffle?'rgba(247,123,47,.15)':'rgba(255,255,255,.06)'; }
+function toggleRepeat()  { repeat=!repeat; const b=document.getElementById('rp-btn'); b.style.color=repeat?'var(--org)':''; b.style.background=repeat?'rgba(247,123,47,.15)':'rgba(255,255,255,.06)'; }
+function setVol(v) { vol=v/100; if(masterGain) masterGain.gain.value=muted?0:vol; }
+function toggleMute() { muted=!muted; if(masterGain) masterGain.gain.value=muted?0:vol; document.getElementById('vol-icon').textContent=muted?'🔇':'🔊'; }
+function seekTo(e,bar) { const pct=(e.clientX-bar.getBoundingClientRect().left)/bar.offsetWidth; elapsed=Math.floor(pct*DUR); document.getElementById('prog-fill').style.width=(pct*100)+'%'; document.getElementById('p-cur').textContent=fmt(elapsed); }
+function mpSeek(e,bar) { seekTo(e,bar); }
+function closeMini() { document.getElementById('mini-player').classList.remove('show'); document.body.style.paddingBottom=''; stopNodes(); clearInterval(progTimer); playing=false; updateUI(); renderTracks(); }
+function fmt(s) { return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderTracks() {
+  const el=document.getElementById('tracklist');
+  el.innerHTML=TRACKS.map(t=>`
+    <div class="track-row ${curTrack?.id===t.id?'active':''}" onclick="selectTrack(${t.id})">
+      <div style="width:38px;height:38px;border-radius:10px;background:${t.color}30;border:1px solid ${t.color}50;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">${t.emoji}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</div>
+        <div style="font-size:.75rem;color:#9ca3af;">${t.artist} · ${t.genre}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:flex-end;gap:2px;height:16px;opacity:${curTrack?.id===t.id&&playing?1:0};transition:.3s;">
+          <div class="wave-bar ${curTrack?.id===t.id&&playing?'active':''}" style="width:3px;height:6px;background:var(--org);"></div>
+          <div class="wave-bar ${curTrack?.id===t.id&&playing?'active':''}" style="width:3px;height:10px;background:var(--org);animation-delay:.1s;"></div>
+          <div class="wave-bar ${curTrack?.id===t.id&&playing?'active':''}" style="width:3px;height:8px;background:var(--org);animation-delay:.2s;"></div>
+        </div>
+        <span style="font-size:.72rem;color:#9ca3af;">${fmt(DUR)}</span>
+        <button class="play-circle" onclick="event.stopPropagation();selectTrack(${t.id});" style="width:34px;height:34px;">
+          <span style="font-size:.75rem;">${curTrack?.id===t.id&&playing?'⏸':'▶'}</span>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderDJs() {
+  document.getElementById('dj-grid').innerHTML=DJS.map(d=>`
+    <div class="card">
+      <div style="height:200px;background:linear-gradient(135deg,${d.grad});position:relative;overflow:hidden;">
+        ${d.img
+          ? `<img src="${d.img}" style="width:100%;height:100%;object-fit:cover;object-position:center top;">`
+          : `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:3.5rem;">${d.emoji}<div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;margin-top:6px;">${d.name}</div></div>`
+        }
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:10px 14px;background:linear-gradient(to top,rgba(0,0,0,.85),transparent);">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:.08em;">${d.emoji} ${d.name}</div>
+        </div>
+        <span style="position:absolute;top:10px;right:10px;background:${d.bc};color:#000;font-size:.62rem;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.08em;">${d.badge}</span>
+      </div>
+      <div style="padding:20px;">
+        <h3 style="font-weight:700;font-size:1rem;margin-bottom:4px;">${d.specialty}</h3>
+        <p style="color:#9ca3af;font-size:.82rem;margin-bottom:16px;">${d.exp}</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:1.4rem;font-weight:800;color:var(--org);">$${d.price}</span>
+          <button class="btn-org" style="padding:9px 18px;font-size:.82rem;" onclick="requireAuth(()=>showToast('🎧 ${d.name} booking sent!'))">BOOK NOW</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderShop() {
+  document.getElementById('shop-grid').innerHTML=PRODUCTS.map(p=>`
+    <div class="card">
+      <div style="padding:18px 18px 0;">
+        <div style="height:160px;border-radius:12px;overflow:hidden;margin-bottom:14px;background:#111;">
+          ${p.img
+            ? `<img src="${p.img}" style="width:100%;height:100%;object-fit:cover;transition:.35s;" onmouseover="this.style.transform='scale(1.06)'" onmouseout="this.style.transform='scale(1)'">`
+            : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3.5rem;background:linear-gradient(135deg,rgba(247,123,47,.07),rgba(247,123,47,.02));border:1px solid rgba(247,123,47,.1);">${p.emoji}</div>`
+          }
+        </div>
+        <h3 style="font-weight:700;font-size:.95rem;margin-bottom:4px;">${p.name}</h3>
+        <p style="color:#9ca3af;font-size:.78rem;margin-bottom:14px;">${p.desc}</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <span style="font-size:1.3rem;font-weight:800;color:var(--org);">$${p.price.toLocaleString()}</span>
+          <span style="color:#eab308;font-size:.75rem;">★★★★★</span>
+        </div>
+        <button id="cbtn-${p.id}" class="btn-org" style="width:100%;padding:11px;font-size:.85rem;" onclick="requireAuth(()=>addCart(${p.id}))">🛒 ADD TO CART</button>
+      </div>
+      <div style="height:14px;"></div>
+    </div>
+  `).join('');
+}
+
+function renderEvents() {
+  document.getElementById('events-grid').innerHTML = EVENTS.map(ev => `
+    <div class="card">
+
+      <div class="card-media">
+        <img src="${ev.img}" alt="${ev.title}">
+        <div class="overlay" style="background:${ev.color}99"></div>
+        <span class="badge">UPCOMING</span>
+      </div>
+
+      <div style="padding:18px;">
+        <h3>${ev.title}</h3>
+        <p>📅 ${ev.date}</p>
+        <p>📍 ${ev.venue}</p>
+        <p>⏰ ${ev.time}</p>
+        <strong>${ev.price}</strong>
+      </div>
+
+    </div>
+  `).join('');
+}
+// ============================================================
+// CART
+// ============================================================
+let cart=[];
+function addCart(id) {
+  const p=PRODUCTS.find(x=>x.id===id); if(!p) return;
+  const ex=cart.find(x=>x.id===id);
+  if(ex) ex.qty++; else cart.push({...p,qty:1});
+  updateBadge(); showToast(`${p.emoji} ${p.name} added!`);
+  const btn=document.getElementById('cbtn-'+id);
+  if(btn){ btn.textContent='✅ ADDED!'; btn.style.background='#22c55e'; setTimeout(()=>{ btn.innerHTML='🛒 ADD TO CART'; btn.style.background=''; },2000); }
+}
+function updateBadge() {
+  const tot=cart.reduce((s,i)=>s+i.qty,0), b=document.getElementById('badge');
+  b.textContent=tot; b.style.display=tot>0?'flex':'none';
+}
+function openCart() { document.getElementById('cart-sidebar').classList.add('open'); document.getElementById('cart-overlay').classList.add('open'); renderCart(); }
+function closeCart() { document.getElementById('cart-sidebar').classList.remove('open'); document.getElementById('cart-overlay').classList.remove('open'); }
+function renderCart() {
+  const el=document.getElementById('cart-items'), tot=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  if(!cart.length){ el.innerHTML=`<div style="text-align:center;padding:60px 0;color:#6b7280;"><div style="font-size:3rem;margin-bottom:12px;">🛒</div><p style="font-weight:600;">Cart is empty</p></div>`; document.getElementById('cart-total').textContent='$0'; return; }
+  el.innerHTML=cart.map(it=>`
+    <div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:12px;">
+      <div style="font-size:1.6rem;width:42px;height:42px;background:rgba(247,123,47,.1);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${it.emoji}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.name}</div>
+        <div style="font-size:.8rem;font-weight:700;color:var(--org);">$${it.price.toLocaleString()}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button onclick="chgQty(${it.id},-1)" style="width:26px;height:26px;background:rgba(255,255,255,.08);border:none;color:#fff;border-radius:6px;cursor:pointer;">−</button>
+        <span style="font-size:.85rem;font-weight:700;width:18px;text-align:center;">${it.qty}</span>
+        <button onclick="chgQty(${it.id},1)" style="width:26px;height:26px;background:rgba(255,255,255,.08);border:none;color:#fff;border-radius:6px;cursor:pointer;">+</button>
+      </div>
+      <button onclick="remCart(${it.id})" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:#ef4444;width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:.85rem;">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('cart-total').textContent='$'+tot.toLocaleString();
+}
+function chgQty(id,d){ const it=cart.find(x=>x.id===id); if(!it)return; it.qty+=d; if(it.qty<=0)cart=cart.filter(x=>x.id!==id); updateBadge(); renderCart(); }
+function remCart(id){ cart=cart.filter(x=>x.id!==id); updateBadge(); renderCart(); showToast('🗑️ Item removed'); }
+function clearCart(){ cart=[]; updateBadge(); renderCart(); showToast('🧹 Cart cleared'); }
+function checkout(){ requireAuth(()=>{ if(!cart.length){showToast('⚠️ Cart is empty!');return;} const t=cart.reduce((s,i)=>s+i.price*i.qty,0); showToast(`💳 Processing $${t.toLocaleString()} — Thank you, ${currentUser.fname}!`); setTimeout(()=>{clearCart();closeCart();},1500); }); }
+
+// ============================================================
+// TOAST
+// ============================================================
+let tTimer;
+function showToast(msg) {
+  document.querySelector('.toast')?.remove();
+  const t=document.createElement('div'); t.className='toast';
+  t.innerHTML=`<span style="font-size:1rem;">🎵</span><span style="font-size:.88rem;font-weight:600;">${msg}</span><button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;color:#9ca3af;cursor:pointer;">✕</button>`;
+  document.body.appendChild(t);
+  clearTimeout(tTimer); tTimer=setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),350);},3500);
+}
+
+// ============================================================
+// NEWSLETTER
+// ============================================================
+function subscribe(){ const e=document.getElementById('nl-email').value; if(!e||!e.includes('@')){showToast('⚠️ Enter a valid email');return;} showToast('✅ Subscribed! Welcome to the family 🎉'); document.getElementById('nl-email').value=''; }
+
+// ============================================================
+// SCROLL
+// ============================================================
+window.addEventListener('scroll',()=>{
+  const h=document.getElementById('nav')||document.querySelector('.fixed-nav');
+  ['home','tracks','djs','shop','events'].forEach(id=>{
+    const el=document.getElementById(id); if(!el)return;
+    const r=el.getBoundingClientRect(), a=document.querySelector(`a[href="#${id}"]`);
+    if(a){ if(r.top<=80&&r.bottom>=80)a.classList.add('active'); else a.classList.remove('active'); }
+  });
+});
+
+// ── MOBILE NAV ──
+function toggleMobNav() {
+  const nav = document.getElementById('mob-nav');
+  const btn = document.getElementById('ham-btn');
+  nav.classList.toggle('open');
+  btn.classList.toggle('open');
+}
+function closeMobNav() {
+  document.getElementById('mob-nav').classList.remove('open');
+  document.getElementById('ham-btn').classList.remove('open');
+}
+// Close mobile nav on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('header') && !e.target.closest('#mob-nav')) closeMobNav();
+});
+
+// INIT
+loadUser(); renderTracks(); renderDJs(); renderShop(); renderEvents();
+</script>
+</body>
+</html>
